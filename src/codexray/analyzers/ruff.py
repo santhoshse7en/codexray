@@ -6,7 +6,12 @@ import sys
 from pathlib import Path
 
 from codexray.analyzers.base import AnalysisContext
-from codexray.analyzers.utils import run_json, which
+from codexray.analyzers.utils import (
+    TEST_ONLY_SUPPRESSED_RULES,
+    is_test_path,
+    run_json,
+    which,
+)
 from codexray.core.models import Category, Finding, Fix, Severity
 from codexray.core.python_version import ruff_target_version
 
@@ -110,6 +115,9 @@ class RuffAnalyzer:
                 rel = Path(filename).resolve().relative_to(ctx.root.resolve()).as_posix()
             except Exception:
                 rel = filename
+            # S101 (assert used) is pytest's idiom; not a security issue in tests.
+            if code in TEST_ONLY_SUPPRESSED_RULES and is_test_path(rel):
+                continue
             findings.append(
                 Finding(
                     rule=code,

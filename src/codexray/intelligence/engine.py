@@ -95,6 +95,35 @@ def prioritize(findings: list[Finding]) -> list[Finding]:
     )
 
 
+_UNTESTED_MODULE_RULES = {"TEST004", "TEST006"}
+
+
+def untested_module_hotspots(findings: list[Finding], limit: int = 2) -> list[str]:
+    """Directories holding the most untested modules, most first.
+
+    Built from TEST004 (no test module) and TEST006 (zero coverage) findings,
+    counting each module once. Files at the project root have no directory to
+    point at and are ignored. Returns ``[]`` when nothing can be worked out.
+    """
+    modules_by_dir: dict[str, set[str]] = defaultdict(set)
+    for f in findings:
+        if f.rule not in _UNTESTED_MODULE_RULES or not f.path:
+            continue
+        path = f.path.replace("\\", "/").strip("/")
+        if "/" not in path:
+            continue
+        directory = path.rsplit("/", 1)[0]
+        modules_by_dir[directory].add(path)
+    ranked = sorted(modules_by_dir.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    return [directory for directory, _ in ranked[:limit]]
+
+
+def _join_names(names: list[str]) -> str:
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def generate_recommendations(
     findings: list[Finding],
     *,
@@ -129,10 +158,14 @@ def generate_recommendations(
         missing_modules = metrics.get("missing_test_modules") or sum(
             1 for f in tests if f.rule == "TEST004"
         )
-        recs.append(
+        rec = (
             f"Add tests for {missing_modules} untested modules "
-            f"({len(tests)} testing findings). Start with routes/ and handler/."
+            f"({len(tests)} testing findings)."
         )
+        hotspots = untested_module_hotspots(tests)
+        if hotspots:
+            rec += " Start with " + _join_names([f"{d}/" for d in hotspots]) + "."
+        recs.append(rec)
     if cycles:
         recs.append(
             f"Break {len(cycles)} import cycles to reduce coupling and init-order bugs."

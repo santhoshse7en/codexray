@@ -8,6 +8,26 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+_TEST_DIR_NAMES = {"tests", "test"}
+
+# Rules that flag idioms pytest relies on (plain ``assert``); noise in test files.
+TEST_ONLY_SUPPRESSED_RULES = {"B101", "S101"}
+
+
+def is_test_path(path: str | Path) -> bool:
+    """Return True for pytest-style test files.
+
+    Matches files under a ``tests/`` or ``test/`` directory, ``test_*.py``,
+    ``*_test.py`` and ``conftest.py``.
+    """
+    parts = Path(str(path).replace("\\", "/")).parts
+    if not parts:
+        return False
+    name = parts[-1]
+    if name == "conftest.py" or name.startswith("test_") or name.endswith("_test.py"):
+        return True
+    return any(part.lower() in _TEST_DIR_NAMES for part in parts[:-1])
+
 
 def which(cmd: str) -> str | None:
     return shutil.which(cmd)
