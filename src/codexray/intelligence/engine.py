@@ -124,6 +124,19 @@ def _n(count: int, singular: str, plural: str | None = None) -> str:
     return f"{count} {word}"
 
 
+def _top_issue(findings: list[Finding]) -> str:
+    """', most often: <message> (<rule>, N×)' for the most common rule, if it repeats."""
+    counts: dict[str, int] = defaultdict(int)
+    sample: dict[str, str] = {}
+    for f in findings:
+        counts[f.rule] += 1
+        sample.setdefault(f.rule, f.message.split(".")[0].rstrip())
+    rule, count = max(counts.items(), key=lambda kv: (kv[1], kv[0]))
+    if count < 2:
+        return f", starting with {sample[rule]} ({rule})" if len(findings) == 1 else ""
+    return f", most often: {sample[rule]} ({rule}, {count}×)"
+
+
 def _join_names(names: list[str]) -> str:
     if len(names) <= 1:
         return "".join(names)
@@ -150,7 +163,8 @@ def generate_recommendations(
 
     if crit:
         recs.append(
-            f"Address {_n(len(crit), 'critical finding')} first — they block safe releases."
+            f"Address {_n(len(crit), 'critical finding')} first — "
+            f"{'it blocks' if len(crit) == 1 else 'they block'} safe releases."
         )
     if deps:
         recs.append(
@@ -158,10 +172,7 @@ def generate_recommendations(
             "(pip-audit) before feature work."
         )
     if sec:
-        recs.append(
-            f"Review {_n(len(sec), 'security finding')}; "
-            "prefer eliminating eval/exec and weak crypto."
-        )
+        recs.append(f"Review {_n(len(sec), 'security finding')}{_top_issue(sec)}.")
     if tests:
         missing_modules = metrics.get("missing_test_modules") or sum(
             1 for f in tests if f.rule == "TEST004"

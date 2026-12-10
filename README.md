@@ -61,6 +61,19 @@ jobs:
           sarif_file: codexray.sarif
 ```
 
+## Use it with pre-commit
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/santhoshse7en/codexray
+    rev: v1.0.0
+    hooks:
+      - id: codexray
+```
+
+The hook fails the commit when the score is below `fail_under` (default 70).
+
 ## Install
 
 ```bash
@@ -138,6 +151,7 @@ fail_under = 70
 exclude = [".venv", "dist", "build"]
 complexity_threshold = 10
 ignore_rules = ["DOC001"]
+security_in_tests = false   # true: also run security rules on test code
 ```
 
 Or `codexray.toml`:

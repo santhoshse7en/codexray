@@ -60,6 +60,11 @@ def test_bandit_skips_b101_in_test_files_only(tmp_path: Path) -> None:
     }
     findings = BanditAnalyzer().parse_results(data, tmp_path)
     got = {(f.path, f.rule) for f in findings}
+    assert got == {("pkg/api.py", "B101")}
+
+    # Opting in keeps other security rules in tests, but never B101.
+    findings = BanditAnalyzer().parse_results(data, tmp_path, security_in_tests=True)
+    got = {(f.path, f.rule) for f in findings}
     assert got == {("pkg/api.py", "B101"), ("tests/test_api.py", "B307")}
 
 
@@ -175,4 +180,4 @@ def test_recommendations_use_singular_for_one() -> None:
     )
     recs = generate_recommendations([one_sec], score=90.0, metrics={}, clusters=[])
 
-    assert any(r.startswith("Review 1 security finding;") for r in recs), recs
+    assert "Review 1 security finding, starting with Possible hardcoded password (B105)." in recs

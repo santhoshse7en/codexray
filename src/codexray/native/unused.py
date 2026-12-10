@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 from codexray.analyzers.base import AnalysisContext
+from codexray.analyzers.utils import is_test_path
 from codexray.core.models import Category, Finding, Severity
 
 
@@ -91,14 +92,41 @@ def _unused_imports(tree: ast.AST, rel: str) -> list[Finding]:
 
 def _unused_locals(tree: ast.Module, rel: str) -> list[Finding]:
     findings: list[Finding] = []
+    funcs = (ast.FunctionDef, ast.AsyncFunctionDef)
+    nested: set[ast.AST] = set()
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            findings.extend(_unused_in_function(node, rel))
+        if isinstance(node, funcs):
+            nested.update(n for n in ast.walk(node) if n is not node and isinstance(n, funcs))
+    in_tests = is_test_path(rel)
+    for node in ast.walk(tree):
+        if isinstance(node, funcs):
+            check_args = not (
+                in_tests  # pytest fixtures are requested by parameter name
+                or node.decorator_list  # routes, fixtures, signal handlers, overrides
+                or node in nested  # callbacks with a signature fixed by the caller
+                or _is_stub(node)  # interface / abstract method bodies
+            )
+            findings.extend(_unused_in_function(node, rel, check_args=check_args))
     return findings
 
 
+def _is_stub(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """Body is only a docstring, `pass`, `...` or `raise NotImplementedError`."""
+    for stmt in func.body:
+        if isinstance(stmt, ast.Pass):
+            continue
+        if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant):
+            continue  # docstring or ...
+        if isinstance(stmt, ast.Raise):
+            exc = stmt.exc.func if isinstance(stmt.exc, ast.Call) else stmt.exc
+            if isinstance(exc, ast.Name) and exc.id == "NotImplementedError":
+                continue
+        return False
+    return True
+
+
 def _unused_in_function(
-    func: ast.FunctionDef | ast.AsyncFunctionDef, rel: str
+    func: ast.FunctionDef | ast.AsyncFunctionDef, rel: str, *, check_args: bool = True
 ) -> list[Finding]:
     """Find unused locals and unused arguments (PyCharm/Ruff F841/ARG style)."""
     nested_scopes: list[ast.AST] = []
@@ -172,7 +200,7 @@ def _unused_in_function(
         )
 
     # Unused arguments — often reported by IDEs as unused local
-    for name, lineno in sorted(arg_names.items(), key=lambda x: x[1]):
+    for name, lineno in sorted(arg_names.items(), key=lambda x: x[1]) if check_args else ():
         if name.startswith("_"):
             continue
         if name in {"self", "cls"}:
@@ -183,7 +211,7 @@ def _unused_in_function(
             Finding(
                 rule="ARG001",
                 tool="native-unused",
-                message=f"Local variable '{name}' value is not used",
+                message=f"Argument '{name}' of '{func.name}' is never used",
                 severity=Severity.LOW,
                 category=Category.QUALITY,
                 path=rel,

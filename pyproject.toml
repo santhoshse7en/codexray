@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py-codexray"
-version = "0.1.8"
-description = "The ultimate Python code health analyzer - unified static analysis, architecture insights, and engineering recommendations."
+version = "1.0.0"
+description = "One health score for your Python repo: runs Ruff, Bandit, Radon, Vulture, pip-audit and BasedPyright, merges the results and ranks what to fix first."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -23,7 +23,7 @@ keywords = [
   "ci",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
@@ -69,6 +69,7 @@ Homepage = "https://github.com/santhoshse7en/codexray"
 Documentation = "https://github.com/santhoshse7en/codexray#readme"
 Repository = "https://github.com/santhoshse7en/codexray"
 Issues = "https://github.com/santhoshse7en/codexray/issues"
+Changelog = "https://github.com/santhoshse7en/codexray/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/codexray"]

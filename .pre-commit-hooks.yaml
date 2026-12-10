@@ -1,0 +1,8 @@
+- id: codexray
+  name: CodexRay
+  description: Python repository health check; fails when the score is below fail_under.
+  entry: codexray analyze . --quiet
+  language: python
+  pass_filenames: false
+  always_run: true
+  types: [python]

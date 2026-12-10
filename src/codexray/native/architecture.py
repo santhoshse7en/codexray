@@ -113,7 +113,7 @@ def build_import_graph(files: list[Path], root: Path) -> dict:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
         except (OSError, SyntaxError):
             continue
-        for node in ast.walk(tree):
+        for node in _runtime_imports(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     target = _resolve(alias.name, module_set)
@@ -138,6 +138,45 @@ def build_import_graph(files: list[Path], root: Path) -> dict:
         "module_edges": {k: sorted(v) for k, v in sorted(edges.items())},
         "file_to_module": file_to_module,
     }
+
+
+def _runtime_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
+    """Imports that run when the module is imported.
+
+    Skips ``if TYPE_CHECKING:`` blocks (never executed) and function bodies (deferred
+    imports, the usual way to break a cycle), so neither creates a false cycle.
+    """
+    found: list[ast.Import | ast.ImportFrom] = []
+
+    def visit(stmts: list[ast.stmt]) -> None:
+        for stmt in stmts:
+            if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+                found.append(stmt)
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            elif isinstance(stmt, ast.If):
+                if _is_type_checking(stmt.test):
+                    visit(stmt.orelse)
+                else:
+                    visit(stmt.body)
+                    visit(stmt.orelse)
+            elif isinstance(stmt, ast.ClassDef):
+                visit(stmt.body)
+            elif isinstance(stmt, (ast.Try, ast.With)) or type(stmt).__name__ == "TryStar":
+                for field in ("body", "orelse", "finalbody"):
+                    visit(getattr(stmt, field, []) or [])
+                for handler in getattr(stmt, "handlers", []) or []:
+                    visit(handler.body)
+
+    visit(tree.body)
+    return found
+
+
+def _is_type_checking(test: ast.expr) -> bool:
+    """``TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or ``t.TYPE_CHECKING``."""
+    if isinstance(test, ast.Name):
+        return test.id == "TYPE_CHECKING"
+    return isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
 
 
 def path_to_module(path: Path, root: Path, *, strip_src: bool | None = None) -> str:
