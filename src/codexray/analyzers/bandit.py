@@ -36,7 +36,7 @@ class BanditAnalyzer:
             return []
         data = run_json(
             [
-                "bandit",
+                which("bandit") or "bandit",
                 "-r",
                 str(ctx.root),
                 "-f",

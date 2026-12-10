@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import subprocess
+import sys
+import sysconfig
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +33,28 @@ def is_test_path(path: str | Path) -> bool:
 
 
 def which(cmd: str) -> str | None:
+    """Full path to a command-line tool, or None.
+
+    Looks next to the running interpreter first, so tools installed alongside CodexRay are
+    found even when its environment isn't on PATH (pipx, uvx, or calling a venv's
+    ``bin/codexray`` directly). Then falls back to PATH.
+    """
+    for scripts in _script_dirs():
+        found = shutil.which(cmd, path=str(scripts))
+        if found:
+            return found
     return shutil.which(cmd)
+
+
+def _script_dirs() -> list[Path]:
+    dirs = [Path(sys.executable).parent]
+    with contextlib.suppress(KeyError, TypeError):
+        dirs.append(Path(sysconfig.get_path("scripts")))
+    unique: list[Path] = []
+    for d in dirs:
+        if d not in unique and d.is_dir():
+            unique.append(d)
+    return unique
 
 
 def run_json(

@@ -149,10 +149,11 @@ def fix(
 ) -> None:
     """Apply safe automatic fixes (delegates to Ruff when available)."""
     root = _root(path)
-    if not which("ruff"):
+    ruff = which("ruff")
+    if not ruff:
         console.print("[yellow]ruff not installed. pip install ruff[/yellow]")
         raise typer.Exit(1)
-    args = ["ruff", "check", str(root)]
+    args = [ruff, "check", str(root)]
     if dry_run:
         args += ["--diff"]
     else:
@@ -162,7 +163,7 @@ def fix(
     proc = subprocess.run(args, cwd=str(root))
     # Also format if ruff format available
     if not dry_run:
-        subprocess.run(["ruff", "format", str(root)], cwd=str(root))
+        subprocess.run([ruff, "format", str(root)], cwd=str(root))
     raise typer.Exit(proc.returncode)
 
 

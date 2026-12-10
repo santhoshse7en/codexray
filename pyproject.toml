@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py-codexray"
-version = "1.0.0"
+version = "1.0.1"
 description = "One health score for your Python repo: runs Ruff, Bandit, Radon, Vulture, pip-audit and BasedPyright, merges the results and ranks what to fix first."
 readme = "README.md"
 license = { file = "LICENSE" }

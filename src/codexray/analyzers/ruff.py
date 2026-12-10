@@ -63,8 +63,9 @@ def _category_for(code: str) -> Category:
 
 
 def _ruff_cmd() -> list[str] | None:
-    if which("ruff"):
-        return ["ruff"]
+    path = which("ruff")
+    if path:
+        return [path]
     # Fallback: python -m ruff (works when only installed as module)
     try:
         import ruff  # noqa: F401

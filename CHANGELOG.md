@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 — 2026-12-10
+
+### Fixed
+- Bundled tools (Bandit, Vulture, pip-audit, Ruff, BasedPyright) were not found when CodexRay's
+  environment wasn't on `PATH`: installs with `pipx` or `uvx`, or running a virtualenv's
+  `bin/codexray` without activating it. They were reported as missing and their checks silently
+  skipped. Tools are now looked up next to the running interpreter first, then on `PATH`.
+- pip-audit audited whatever environment it was installed in, not the project. It now audits the
+  project's declared dependencies: `requirements.txt` if present, otherwise `pyproject.toml`. It's
+  skipped when the project declares neither.
+
 ## 1.0.0 — 2026-12-10
 
 First stable release. Tuned by running CodexRay on requests, flask, httpx and attrs and fixing
