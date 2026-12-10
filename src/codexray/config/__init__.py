@@ -29,6 +29,9 @@ class CodexRayConfig(BaseModel):
     # so legacy untyped apps remain readable.
     type_checking_mode: TypeCheckingMode = "basic"
     type_finding_limit: int = 100
+    # Run security rules (Bandit, Ruff S) on test code too. Off by default: tests are
+    # full of fake credentials, pickle round-trips and other deliberate "unsafe" code.
+    security_in_tests: bool = False
     exclude: list[str] = Field(
         default_factory=lambda: [
             ".venv",

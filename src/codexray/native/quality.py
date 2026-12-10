@@ -76,7 +76,9 @@ class NativeQualityAnalyzer:
                             rule="SEC001",
                             tool=self.name,
                             message=f"Use of {node.func.id}() is dangerous",
-                            severity=Severity.CRITICAL,
+                            # HIGH, not CRITICAL: often deliberate (setup.py version
+                            # loading, code generation) and needs review, not a release stop.
+                            severity=Severity.HIGH,
                             category=Category.SECURITY,
                             path=rel,
                             line=node.lineno,

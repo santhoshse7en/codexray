@@ -45,7 +45,9 @@ def _severity_for(code: str) -> Severity:
 
 
 def _category_for(code: str) -> Category:
-    if code.startswith(("S", "BANDIT")):
+    # flake8-bandit codes are S + digits (S101, S608). Other S-prefixed families,
+    # such as SIM (flake8-simplify) and SLF, are not security rules.
+    if code.startswith("BANDIT") or (len(code) > 1 and code[0] == "S" and code[1].isdigit()):
         return Category.SECURITY
     if code.startswith(("F821", "F822", "F823")):
         return Category.BUG
@@ -115,10 +117,12 @@ class RuffAnalyzer:
                 rel = Path(filename).resolve().relative_to(ctx.root.resolve()).as_posix()
             except Exception:
                 rel = filename
-            # S101 (assert used) is pytest's idiom; not a security issue in tests.
-            # D1xx (missing docstring) is likewise noise in test code.
+            # In test code: S101 (assert) is pytest's idiom, D1xx (missing docstring) is
+            # noise, and security rules are skipped unless security_in_tests is set.
             if is_test_path(rel) and (
-                code in TEST_ONLY_SUPPRESSED_RULES or code.startswith("D1")
+                code in TEST_ONLY_SUPPRESSED_RULES
+                or code.startswith("D1")
+                or (not ctx.config.security_in_tests and _category_for(code) == Category.SECURITY)
             ):
                 continue
             findings.append(

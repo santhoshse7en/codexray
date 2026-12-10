@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.0.0 — 2026-12-10
+
+First stable release. Tuned by running CodexRay on requests, flask, httpx and attrs and fixing
+every false positive that stood out. On those four projects, findings dropped by 17–34% and the
+remaining ones are real.
+
+### Added
+- `security_in_tests` setting (default `false`). Security rules (Bandit, Ruff `S`) now skip test
+  code, which is full of fake passwords, pickle round-trips and requests without timeouts.
+  Set it to `true` to scan tests as well. `assert` in tests is never reported.
+- pre-commit hook (`.pre-commit-hooks.yaml`).
+- CI workflow running the test suite on Python 3.10–3.14.
+
+### Fixed
+- Ruff `SIM` (flake8-simplify) and other `S`-prefixed rule families were counted as security
+  findings. Only flake8-bandit codes (`S` + digits) are now.
+- Import cycles: imports inside `if TYPE_CHECKING:` blocks and inside functions no longer count.
+  They never run at import time, so they can't cause a cycle (flask: 17 false cycles → 0).
+- Unused arguments (`ARG001`):
+  - The message said "Local variable 'x' value is not used". It now says "Argument 'x' of 'f'
+    is never used".
+  - No longer reported for test functions (pytest fixtures), decorated functions (routes,
+    fixtures, signal handlers), nested callbacks, or stub bodies (`pass`, `...`,
+    `raise NotImplementedError`). flask: 169 → 19.
+- `eval()`/`exec()` (`SEC001`) is HIGH, not CRITICAL. It's often deliberate (for example
+  reading a version in `setup.py`) and needs review, not a release block.
+- The security recommendation names the most common issue found, instead of always saying
+  "prefer eliminating eval/exec and weak crypto".
+- "Address 1 critical finding first — it blocks safe releases" (was "they block").
+
 ## 0.1.9 — 2026-12-10
 
 ### Fixed

@@ -48,13 +48,18 @@ class BanditAnalyzer:
             cwd=ctx.root,
             timeout=180,
         )
-        return self.parse_results(data, ctx.root)
+        return self.parse_results(
+            data, ctx.root, security_in_tests=ctx.config.security_in_tests
+        )
 
-    def parse_results(self, data: Any, root: Path) -> list[Finding]:
+    def parse_results(
+        self, data: Any, root: Path, *, security_in_tests: bool = False
+    ) -> list[Finding]:
         """Normalise Bandit JSON output into findings.
 
-        B101 (``assert`` used) is dropped for test files: plain asserts are how
-        pytest works, so flagging them there is noise, not a security issue.
+        Findings in test files are dropped unless ``security_in_tests`` is set: test
+        code is full of fake credentials and deliberately unsafe calls. B101 (``assert``
+        used) is always dropped there, since plain asserts are how pytest works.
         """
         if not isinstance(data, dict):
             return []
@@ -66,7 +71,11 @@ class BanditAnalyzer:
             except Exception:
                 rel = filename
             rule = item.get("test_id") or "B000"
-            if rule in TEST_ONLY_SUPPRESSED_RULES and is_test_path(rel):
+            # Test code is full of fake passwords, pickle round-trips and requests
+            # without timeouts. Skip it unless security_in_tests is set (B101 always).
+            if is_test_path(rel) and (
+                rule in TEST_ONLY_SUPPRESSED_RULES or not security_in_tests
+            ):
                 continue
             conf = item.get("issue_confidence") or "MEDIUM"
             findings.append(
