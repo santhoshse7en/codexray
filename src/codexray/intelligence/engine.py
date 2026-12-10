@@ -118,6 +118,12 @@ def untested_module_hotspots(findings: list[Finding], limit: int = 2) -> list[st
     return [directory for directory, _ in ranked[:limit]]
 
 
+def _n(count: int, singular: str, plural: str | None = None) -> str:
+    """Format a count with the right noun form: '1 import cycle', '3 import cycles'."""
+    word = singular if count == 1 else (plural or singular + "s")
+    return f"{count} {word}"
+
+
 def _join_names(names: list[str]) -> str:
     if len(names) <= 1:
         return "".join(names)
@@ -144,23 +150,25 @@ def generate_recommendations(
 
     if crit:
         recs.append(
-            f"Address {len(crit)} critical findings first — they block safe releases."
+            f"Address {_n(len(crit), 'critical finding')} first — they block safe releases."
         )
     if deps:
         recs.append(
-            f"Upgrade {len(deps)} vulnerable dependencies (pip-audit) before feature work."
+            f"Upgrade {_n(len(deps), 'vulnerable dependency', 'vulnerable dependencies')} "
+            "(pip-audit) before feature work."
         )
     if sec:
         recs.append(
-            f"Review {len(sec)} security findings; prefer eliminating eval/exec and weak crypto."
+            f"Review {_n(len(sec), 'security finding')}; "
+            "prefer eliminating eval/exec and weak crypto."
         )
     if tests:
         missing_modules = metrics.get("missing_test_modules") or sum(
             1 for f in tests if f.rule == "TEST004"
         )
         rec = (
-            f"Add tests for {missing_modules} untested modules "
-            f"({len(tests)} testing findings)."
+            f"Add tests for {_n(missing_modules, 'untested module')} "
+            f"({_n(len(tests), 'testing finding')})."
         )
         hotspots = untested_module_hotspots(tests)
         if hotspots:
@@ -168,7 +176,7 @@ def generate_recommendations(
         recs.append(rec)
     if cycles:
         recs.append(
-            f"Break {len(cycles)} import cycles to reduce coupling and init-order bugs."
+            f"Break {_n(len(cycles), 'import cycle')} to reduce coupling and init-order bugs."
         )
     if clusters:
         top = clusters[0]
@@ -195,7 +203,7 @@ def generate_recommendations(
     elif score >= 80:
         recs.append("Solid baseline — clear the top debt cluster before treating this as merge-ready.")
     if high and not any("high-severity" in r for r in recs):
-        recs.append(f"Prioritize {len(high)} high-severity issues next.")
+        recs.append(f"Prioritize {_n(len(high), 'high-severity issue')} next.")
     if not recs:
         recs.append("No major systemic issues detected. Maintain with periodic `codexray watch`.")
     return recs[:8]

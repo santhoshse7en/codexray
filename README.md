@@ -13,7 +13,7 @@ you, merges and de-duplicates the results, adds its own architecture, duplicate-
 checks, and turns everything into a **score out of 100** with **ranked recommendations**.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/santhoshse7en/codexray/main/assets/demo.png" width="780" alt="Terminal output of codexray analyze on a real project: a health score of 81.3 out of 100, grade B, followed by a table of high-severity findings with file and line" />
+  <img src="https://raw.githubusercontent.com/santhoshse7en/codexray/main/assets/demo.png" width="780" alt="Terminal output of codexray analyze on a real project: a health score of 88.4 out of 100, grade B, a table of scores per category, and five ranked recommendations" />
 </p>
 
 ```bash

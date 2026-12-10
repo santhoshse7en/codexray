@@ -116,7 +116,10 @@ class RuffAnalyzer:
             except Exception:
                 rel = filename
             # S101 (assert used) is pytest's idiom; not a security issue in tests.
-            if code in TEST_ONLY_SUPPRESSED_RULES and is_test_path(rel):
+            # D1xx (missing docstring) is likewise noise in test code.
+            if is_test_path(rel) and (
+                code in TEST_ONLY_SUPPRESSED_RULES or code.startswith("D1")
+            ):
                 continue
             findings.append(
                 Finding(
