@@ -4,10 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py-codexray"
-version = "0.1.8"
+version = "0.1.9"
 description = "The ultimate Python code health analyzer - unified static analysis, architecture insights, and engineering recommendations."
-readme = "README.md"
-license = { file = "LICENSE" }
+readme = "README.
+license = { file = "LICENSE" }md"
 requires-python = ">=3.10"
 authors = [
   { name = "M SANTHOSH KUMAR", email = "santhoshse7en@gmail.com" },
