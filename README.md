@@ -1,28 +1,65 @@
 # CodexRay
 
-**The ultimate Python code health analyzer.**
+[![PyPI version](https://img.shields.io/pypi/v/py-codexray?style=flat-square)](https://pypi.org/project/py-codexray/)
+[![Python versions](https://img.shields.io/pypi/pyversions/py-codexray?style=flat-square)](https://pypi.org/project/py-codexray/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/santhoshse7en/codexray?style=flat-square)](https://github.com/santhoshse7en/codexray/stargazers)
 
-One command to understand the complete health of a Python repository — quality, security, types, architecture, complexity, dependencies, tests, and documentation — with prioritization that feels like a staff engineer review.
+**One command, one health score for your whole Python repo, and a short list of what to fix first.**
+
+Ruff, Bandit, Radon, Vulture, pip-audit and BasedPyright are great, but each one checks one thing. Run
+them all and you get six reports, overlapping warnings and no sense of priority. CodexRay runs them for
+you, merges and de-duplicates the results, adds its own architecture, duplicate-code and documentation
+checks, and turns everything into a **score out of 100** with **ranked recommendations**.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/santhoshse7en/codexray/main/assets/demo.png" width="780" alt="Terminal output of codexray analyze on a real project: a health score of 81.3 out of 100, grade B, followed by a table of high-severity findings with file and line" />
+</p>
 
 ```bash
 pip install py-codexray
 codexray analyze .
 ```
 
-## Why CodexRay?
+## What you get
 
-The Python ecosystem already has excellent specialized tools (Ruff, Bandit, Radon, Vulture, pip-audit, BasedPyright). Developers still have to run them separately, reconcile duplicate noise, and decide what matters.
+| Without CodexRay | With CodexRay |
+|---|---|
+| Six tools to install, configure and run | One command (`codexray analyze .`) |
+| Six reports in six formats | One report: terminal, HTML, Markdown, JSON or SARIF |
+| The same problem flagged by several tools | Findings merged, de-duplicated and clustered |
+| No overall picture | A transparent score per category and overall |
+| You decide what matters | Recommendations ranked by impact, with cleanup estimates |
 
-CodexRay is the **unified intelligence layer**:
+It also covers what the individual tools don't: **import graphs and cycles**, **duplicate code**,
+**untested modules and functions**, and **docstring coverage**.
 
-- Orchestrates best-in-class analyzers
-- Adds native architecture, duplicate, and documentation analysis
-- Deduplicates and clusters findings
-- Computes a transparent repository health score
-- Estimates cleanup effort and recommends what to fix first
-- Emits terminal, Markdown, HTML, JSON, and SARIF reports
+## Use it in CI
 
-> *"Run CodexRay before you merge."*
+Fail the build when health drops, and send findings to GitHub code scanning as SARIF:
+
+```yaml
+# .github/workflows/codexray.yml
+name: CodexRay
+on: [pull_request]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install 'py-codexray[full]'
+      - run: codexray analyze . -f sarif -o codexray.sarif --fail-under 70
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: codexray.sarif
+```
 
 ## Install
 
@@ -166,3 +203,5 @@ codexray analyze src
 MIT — © 2026 [M SANTHOSH KUMAR](https://github.com/santhoshse7en)
 
 Repository: https://github.com/santhoshse7en/codexray
+
+If CodexRay helps you, a ⭐ on GitHub helps other people find it.
