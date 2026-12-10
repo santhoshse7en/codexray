@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Bandit `B101` (use of `assert`) is no longer reported in test code (`tests/`, `test/`, `test_*.py`,
+  `*_test.py`, `conftest.py`). pytest relies on plain asserts, so these findings were noise and could
+  dominate the security score (e.g. 172 of 173 security findings on a typical project).
+- The "Add tests for N untested modules" recommendation no longer always says "Start with routes/ and
+  handler/". It now names the directories with the most untested modules, or leaves the hint out when
+  they're all at the top level.
+- `conftest.py` is treated as test code by the testing analyzer.
+
 ## 0.1.7 — 2026-07-31
 
 ### Fixed

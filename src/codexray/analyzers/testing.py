@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from codexray.analyzers.base import AnalysisContext
+from codexray.analyzers.utils import is_test_path
 from codexray.core.models import Category, Finding, Severity
 
 _SKIP_DIR_PARTS = {
@@ -178,11 +179,7 @@ class TestingAnalyzer:
 
 
 def _is_test_file(path: Path) -> bool:
-    name = path.name
-    if name.startswith("test_") or name.endswith("_test.py"):
-        return True
-    parts = {p.lower() for p in path.parts}
-    return "tests" in parts or "test" in parts
+    return is_test_path(path)
 
 
 def _should_skip_source(path: Path, root: Path) -> bool:

@@ -95,6 +95,23 @@ def prioritize(findings: list[Finding]) -> list[Finding]:
     )
 
 
+def _untested_dirs(test_findings: list[Finding], limit: int = 2) -> list[str]:
+    """Directories with the most untested modules (TEST004), most first, as 'dir/'."""
+    counts: dict[str, int] = defaultdict(int)
+    for f in test_findings:
+        if f.rule != "TEST004" or not f.path:
+            continue
+        parent = f.path.replace("\\", "/").rpartition("/")[0]
+        if parent:
+            counts[parent + "/"] += 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [d for d, _ in ranked[:limit]]
+
+
+def _join_and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def generate_recommendations(
     findings: list[Finding],
     *,
@@ -129,10 +146,14 @@ def generate_recommendations(
         missing_modules = metrics.get("missing_test_modules") or sum(
             1 for f in tests if f.rule == "TEST004"
         )
-        recs.append(
+        rec = (
             f"Add tests for {missing_modules} untested modules "
-            f"({len(tests)} testing findings). Start with routes/ and handler/."
+            f"({len(tests)} testing findings)."
         )
+        focus = _untested_dirs(tests)
+        if focus:
+            rec += f" Start with {_join_and(focus)}."
+        recs.append(rec)
     if cycles:
         recs.append(
             f"Break {len(cycles)} import cycles to reduce coupling and init-order bugs."

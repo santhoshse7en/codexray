@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from codexray.analyzers.base import AnalysisContext
-from codexray.analyzers.utils import run_json, which
+from codexray.analyzers.utils import is_test_path, run_json, which
 from codexray.core.models import Category, Finding, Severity
 
 _SEV = {
@@ -12,6 +12,10 @@ _SEV = {
     "LOW": Severity.LOW,
     "UNDEFINED": Severity.INFO,
 }
+
+# Rules that are expected in test code and only noise there.
+# B101: pytest is built on plain `assert` statements.
+_TEST_ONLY_SKIPS = {"B101"}
 
 
 class BanditAnalyzer:
@@ -50,11 +54,14 @@ class BanditAnalyzer:
                 rel = Path(filename).resolve().relative_to(ctx.root.resolve()).as_posix()
             except Exception:
                 rel = filename
+            rule = item.get("test_id") or "B000"
+            if rule in _TEST_ONLY_SKIPS and is_test_path(rel):
+                continue
             conf = item.get("issue_confidence") or "MEDIUM"
             conf_map = {"HIGH": 0.9, "MEDIUM": 0.7, "LOW": 0.5}
             findings.append(
                 Finding(
-                    rule=item.get("test_id") or "B000",
+                    rule=rule,
                     tool=self.name,
                     message=item.get("issue_text") or "Security issue",
                     severity=_SEV.get(item.get("issue_severity") or "MEDIUM", Severity.MEDIUM),

@@ -9,6 +9,19 @@ from pathlib import Path
 from typing import Any
 
 
+def is_test_path(path: Path | str) -> bool:
+    """True for pytest-style test code.
+
+    Matches test_*.py, *_test.py, conftest.py, and anything under a tests/ or test/ directory.
+    """
+    p = Path(path)
+    name = p.name
+    if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
+        return True
+    parts = {part.lower() for part in p.parts}
+    return "tests" in parts or "test" in parts
+
+
 def which(cmd: str) -> str | None:
     return shutil.which(cmd)
 
