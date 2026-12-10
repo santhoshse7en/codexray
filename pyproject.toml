@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py-codexray"
-version = "0.1.7"
+version = "0.1.8"
 description = "The ultimate Python code health analyzer - unified static analysis, architecture insights, and engineering recommendations."
 readme = "README.md"
 license = { file = "LICENSE" }

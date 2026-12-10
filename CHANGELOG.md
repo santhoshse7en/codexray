@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 — 2026-12-10
 
 ### Fixed
 - Bandit `B101` (and Ruff `S101`) "assert used" is no longer reported as a security
