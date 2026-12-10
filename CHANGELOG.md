@@ -11,6 +11,12 @@
 - The missing-tests recommendation no longer always says "Start with routes/ and
   handler/". It now names the project's directories with the most untested modules
   (from `TEST004`/`TEST006` findings), or leaves the clause out when there are none.
+- Missing docstrings in test files are no longer reported (native `DOC002`/`DOC003`
+  and Ruff `D1xx`), and test files no longer count toward docstring coverage. On a
+  typical project they were the largest "debt cluster" and pulled the documentation
+  score down.
+- Recommendations use the singular for a count of one ("Review 1 security finding",
+  not "findings").
 
 ## 0.1.7 — 2026-07-31
 

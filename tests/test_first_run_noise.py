@@ -129,3 +129,50 @@ def test_recommendation_drops_clause_without_directories() -> None:
     rec = next(r for r in recs if r.startswith("Add tests for"))
     assert "Start with" not in rec
     assert rec.endswith("testing findings).")
+
+
+def test_docstring_coverage_ignores_test_files(tmp_path: Path) -> None:
+    from codexray.analyzers.base import AnalysisContext
+    from codexray.cache import AnalysisCache
+    from codexray.config import CodexRayConfig
+    from codexray.core.discovery import discover_python_files
+    from codexray.native.docs import DocCoverageAnalyzer
+
+    (tmp_path / "app.py").write_text(
+        'def documented():\n    """Doc."""\n\n\ndef bare():\n    pass\n', encoding="utf-8"
+    )
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_app.py").write_text(
+        "def test_one():\n    pass\n\n\ndef test_two():\n    pass\n", encoding="utf-8"
+    )
+    (tmp_path / "conftest.py").write_text("def fixture_helper():\n    pass\n", encoding="utf-8")
+
+    config = CodexRayConfig.load(tmp_path)
+    ctx = AnalysisContext(
+        root=tmp_path,
+        files=discover_python_files(tmp_path, config),
+        config=config,
+        cache=AnalysisCache(tmp_path, enabled=False),
+        profile="standard",
+    )
+    findings = DocCoverageAnalyzer().analyze(ctx)
+
+    assert {f.path for f in findings if f.rule == "DOC002"} == {"app.py"}
+    assert ctx.extra["doc_coverage"] == 50.0
+
+
+def test_recommendations_use_singular_for_one() -> None:
+    from codexray.intelligence.engine import generate_recommendations
+
+    one_sec = Finding(
+        rule="B105",
+        tool="bandit",
+        message="Possible hardcoded password",
+        severity=Severity.LOW,
+        category=Category.SECURITY,
+        path="app.py",
+    )
+    recs = generate_recommendations([one_sec], score=90.0, metrics={}, clusters=[])
+
+    assert any(r.startswith("Review 1 security finding;") for r in recs), recs

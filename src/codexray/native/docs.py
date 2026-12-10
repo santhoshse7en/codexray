@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 from codexray.analyzers.base import AnalysisContext
+from codexray.analyzers.utils import is_test_path
 from codexray.core.models import Category, Finding, Severity
 
 
@@ -22,6 +23,10 @@ class DocCoverageAnalyzer:
         total = 0
         for path in ctx.files:
             rel = _rel(path, ctx.root)
+            # Test functions are named for what they check; docstrings there are optional
+            # and would otherwise swamp the documentation score.
+            if is_test_path(rel):
+                continue
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
             except (OSError, SyntaxError):
