@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Bandit `B101` (and Ruff `S101`) "assert used" is no longer reported as a security
+  finding in test files (`tests/`, `test/`, `test_*.py`, `*_test.py`, `conftest.py`).
+  Plain asserts are how pytest works; on a typical project they made up almost all
+  security findings and dragged the security score down. Asserts in library code are
+  still reported.
+- The missing-tests recommendation no longer always says "Start with routes/ and
+  handler/". It now names the project's directories with the most untested modules
+  (from `TEST004`/`TEST006` findings), or leaves the clause out when there are none.
+
 ## 0.1.7 — 2026-07-31
 
 ### Fixed
