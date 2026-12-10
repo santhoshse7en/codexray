@@ -132,3 +132,25 @@ def test_import_cycles_ignore_type_checking_and_deferred_imports(tmp_path: Path)
     # A real module-level import back still counts.
     (pkg / "ctx.py").write_text("from pkg.app import App\n", encoding="utf-8")
     assert find_cycles(build_import_graph(files, tmp_path)["module_edges"]) != []
+
+
+def test_which_finds_tools_next_to_the_interpreter(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    from codexray.analyzers.utils import which
+
+    # Simulate pipx/uvx: the tool's environment is not on PATH at all.
+    monkeypatch.setenv("PATH", "")
+    found = which("ruff")
+    assert found is not None
+    assert Path(found).parent == Path(sys.executable).parent
+
+
+def test_pip_audit_targets_the_project_not_the_environment(tmp_path: Path) -> None:
+    from codexray.analyzers.pip_audit import _audit_target
+
+    assert _audit_target(tmp_path) is None
+    (tmp_path / "pyproject.toml").write_text("[project]\\nname = 'x'\\n", encoding="utf-8")
+    assert _audit_target(tmp_path) == [str(tmp_path)]
+    (tmp_path / "requirements.txt").write_text("requests\\n", encoding="utf-8")
+    assert _audit_target(tmp_path) == ["-r", str(tmp_path / "requirements.txt")]

@@ -24,7 +24,7 @@ class VultureAnalyzer:
         if not self.is_available():
             return []
         code, out, _ = run_text(
-            ["vulture", str(ctx.root), "--min-confidence", "60"],
+            [which("vulture") or "vulture", str(ctx.root), "--min-confidence", "60"],
             cwd=ctx.root,
             timeout=180,
         )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from codexray.analyzers.base import AnalysisContext
 from codexray.analyzers.utils import run_json, which
 from codexray.core.models import Category, Finding, Severity
@@ -17,8 +19,11 @@ class PipAuditAnalyzer:
     def analyze(self, ctx: AnalysisContext) -> list[Finding]:
         if not self.is_available():
             return []
+        target = _audit_target(ctx.root)
+        if target is None:
+            return []
         data = run_json(
-            ["pip-audit", "-f", "json", "--progress-spinner", "off"],
+            [which("pip-audit") or "pip-audit", "-f", "json", "--progress-spinner", "off", *target],
             cwd=ctx.root,
             timeout=240,
         )
@@ -54,3 +59,18 @@ class PipAuditAnalyzer:
                     )
                 )
         return findings
+
+
+def _audit_target(root: Path) -> list[str] | None:
+    """pip-audit arguments that audit the *project's* dependencies.
+
+    Without a target, pip-audit audits whatever environment it is installed in. Under
+    pipx or uvx that is CodexRay's own environment, so it would report CodexRay's
+    dependencies as the project's. Returns None when the project declares none.
+    """
+    requirements = root / "requirements.txt"
+    if requirements.is_file():
+        return ["-r", str(requirements)]
+    if (root / "pyproject.toml").is_file():
+        return [str(root)]
+    return None

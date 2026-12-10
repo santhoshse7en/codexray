@@ -29,8 +29,9 @@ _BASIC_DIAGNOSTICS = {
 
 
 def _cmd_for(tool: str) -> list[str] | None:
-    if which(tool):
-        return [tool]
+    path = which(tool)
+    if path:
+        return [path]
     try:
         if tool == "basedpyright":
             import basedpyright  # noqa: F401
