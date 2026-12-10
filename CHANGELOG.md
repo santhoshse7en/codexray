@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 — 2026-12-10
 
 ### Fixed
 - `codexray --version` and `codexray doctor` reported 0.1.7 in the 0.1.8 release. `__version__` is now read
