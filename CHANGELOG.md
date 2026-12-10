@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `codexray --version` and `codexray doctor` reported 0.1.7 in the 0.1.8 release. `__version__` is now read
+  from the installed package metadata, so it always matches `pyproject.toml`.
+
 ## 0.1.8 — 2026-12-10
 
 ### Fixed

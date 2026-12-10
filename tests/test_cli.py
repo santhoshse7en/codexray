@@ -30,3 +30,11 @@ def test_analyze_fast(tmp_path: Path) -> None:
         ["analyze", str(tmp_path), "--profile", "fast", "--fail-under", "0", "-q"],
     )
     assert result.exit_code == 0
+
+
+def test_version_matches_package_metadata() -> None:
+    from importlib.metadata import version
+
+    import codexray
+
+    assert codexray.__version__ == version("py-codexray")
